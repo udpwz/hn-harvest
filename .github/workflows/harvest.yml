@@ -1,0 +1,42 @@
+name: monthly harvest
+
+on:
+  schedule:
+    - cron: "0 6 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: harvest
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Scrape
+        id: scrape
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: go run . scrape
+
+      - name: Publish release
+        if: steps.scrape.outputs.new != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ steps.scrape.outputs.run_id }}
+          NOTES: ${{ steps.scrape.outputs.notes }}
+        run: gh release create "run-$RUN" out/$RUN/* --title "Harvest $RUN" --notes "$NOTES"
+
+      - name: Commit state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state/state.json
+          git commit -m "harvest ${{ steps.scrape.outputs.run_id }}: ${{ steps.scrape.outputs.new }} new items"
+          git push

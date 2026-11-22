@@ -1,0 +1,9 @@
+services:
+  hn-harvest:
+    image: ghcr.io/udpwz/hn-harvest:latest
+    container_name: hn-harvest
+    volumes:
+      - ./.env:/run/hn-harvest.env:ro
+      - ./data:/data
+      - ./picks:/picks
+    restart: unless-stopped

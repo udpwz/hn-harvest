@@ -1,0 +1,60 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>HN Picks</title>
+<style>
+:root{--fg:#e2e8f0;--mut:#94a3b8;--line:rgba(148,163,184,.18);--card:rgba(30,41,59,.55);--acc:#f97316;--tag:rgba(71,85,105,.6)}
+*{box-sizing:border-box}html,body{margin:0;background:transparent;color:var(--fg);font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{padding:8px 10px 16px}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+header h1{font-size:15px;margin:0 8px 0 0;font-weight:600}
+.tabs{display:flex;gap:4px}
+.tabs button{border:1px solid var(--line);background:transparent;color:var(--mut);border-radius:999px;padding:3px 11px;font:inherit;cursor:pointer}
+.tabs button.on{background:var(--tag);color:#fff;border-color:transparent}
+input,select{background:rgba(15,23,42,.6);border:1px solid var(--line);color:var(--fg);border-radius:6px;padding:4px 8px;font:inherit}
+input{flex:1;min-width:140px;max-width:320px}
+.meta{color:var(--mut);font-size:12px;margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.card{border:1px solid var(--line);border-left:3px solid var(--c);border-radius:8px;padding:8px 10px;min-width:0;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 9%,transparent),transparent 45%),var(--card)}
+.card a.t{color:var(--fg);text-decoration:none;font-weight:600;word-break:break-word}.card a.t:hover{color:var(--c)}
+.card .by{color:var(--mut);font-size:12px;margin-top:2px}
+.card .d{color:#cbd5e1;font-size:12.5px;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .f{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;font-size:11.5px;color:var(--mut)}
+.tag{background:var(--tag);border-radius:4px;padding:1px 6px;color:#e2e8f0}
+.k{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--c);font-weight:700}
+.k svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.c-papers{--c:#38bdf8}.c-podcasts{--c:#34d399}.c-github{--c:#a78bfa}.c-all{--c:#cbd5e1}
+.tabs button .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c);margin-right:5px;vertical-align:1px}
+.tabs button.on:not(.c-all){background:color-mix(in srgb,var(--c) 30%,transparent);border-color:var(--c)}
+.new{background:var(--acc);color:#111;border-radius:4px;padding:0 5px;font-weight:700;font-size:10.5px}
+.empty{color:var(--mut);padding:20px 0}
+</style></head><body><div class="wrap">
+<header><div class="tabs" id="tabs"></div>
+<input id="q" type="search" placeholder="Search title, author, topic">
+<select id="sort"><option value="users">Most recommended</option><option value="new">Newest first</option><option value="title">A to Z</option></select>
+<span class="meta" id="meta"></span></header>
+<div class="grid" id="grid"></div></div>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const D=JSON.parse(document.getElementById('data').textContent);
+const LBL={all:'All',papers:'Papers',podcasts:'Podcasts',github:'GitHub'};
+const ICO={papers:'<svg viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M8 13h8M8 17h6"/></svg>',
+ podcasts:'<svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8"/></svg>',
+ github:'<svg viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg>'};
+let kind='all';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pretty=s=>String(s||'').replace(/-/g,' ');
+function tabs(){document.getElementById('tabs').innerHTML=Object.keys(LBL).map(k=>{
+ const n=k==='all'?D.items.length:D.items.filter(i=>i._kind===k).length;
+ return `<button data-k="${k}" class="c-${k} ${k===kind?'on':''}">${k==='all'?'':'<span class="dot"></span>'}${LBL[k]} ${n}</button>`}).join('');
+ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{kind=b.dataset.k;tabs();draw()})}
+function draw(){const q=document.getElementById('q').value.toLowerCase().trim(),s=document.getElementById('sort').value;
+ let it=D.items.filter(i=>(kind==='all'||i._kind===kind)&&(!q||[i.title,(i.authors||[]).join(' '),i.description,i.category,i.area].join(' ').toLowerCase().includes(q)));
+ it.sort(s==='title'?(a,b)=>a.title.localeCompare(b.title):s==='new'?(a,b)=>(b._run||'').localeCompare(a._run||'')||b.users-a.users:(a,b)=>b.users-a.users);
+ document.getElementById('grid').innerHTML=it.length?it.map(i=>`<div class="card c-${i._kind}"><div class="f" style="margin:0 0 3px"><span class="k">${ICO[i._kind]||''}${LBL[i._kind]}</span>${i._run===D.latest&&!D.initial?'<span class="new">NEW</span>':''}</div>
+ <a class="t" href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">${esc(i.title)}</a>
+ ${(i.authors||[]).length?`<div class="by">${esc(i.authors.join(', '))}</div>`:''}
+ ${i.description?`<div class="d">${esc(i.description)}</div>`:''}
+ <div class="f">${i.category?`<span class="tag">${esc(pretty(i.category))}</span>`:''}<span>${i.users} HN recommenders · ${i.months} months</span></div></div>`).join(''):'<div class="empty">Nothing matches.</div>'}
+document.getElementById('q').oninput=draw;document.getElementById('sort').onchange=draw;
+document.getElementById('meta').textContent='Updated '+D.updated.slice(0,10)+' · sources: HackerTube, Hacker News';
+tabs();draw();
+</script></body></html>

@@ -1,0 +1,1 @@
+0 12 1,2 * * hn-harvest sync >> /proc/1/fd/1 2>&1
