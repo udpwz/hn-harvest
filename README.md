@@ -15,7 +15,8 @@ repositories. Each month's new items are published as a GitHub Release.
 ## Release format
 
 Each release `run-YYYY-MM-DD` holds one JSON-lines file per kind (`videos`, `books`, `papers`,
-`podcasts`, `github`) with only the items first seen in that run, plus `manifest.json`:
+`podcasts`, `github`) with only the items first seen in that run, plus `manifest.json`.
+A kind with no new items has no file; its count in the manifest is 0:
 
 ```json
 {"run_id": "2026-12-01", "created": "...", "initial_feed": false,

@@ -191,11 +191,14 @@ func scrape(args []string) error {
 	}
 	counts, total := map[string]int{}, 0
 	for _, kind := range kinds {
+		counts[kind] = len(fresh[kind])
+		total += counts[kind]
+		if counts[kind] == 0 {
+			continue
+		}
 		if err := writeRun(filepath.Join(runDir, kind+".jsonl"), kind, runID, fresh[kind]); err != nil {
 			return err
 		}
-		counts[kind] = len(fresh[kind])
-		total += counts[kind]
 	}
 	m := manifest{RunID: runID, Created: stamp.Format(time.RFC3339), InitialFeed: initial, Counts: counts}
 	if err := writeJSON(filepath.Join(runDir, "manifest.json"), m); err != nil {
